@@ -1,0 +1,617 @@
+﻿<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>東亞各國移民至美國比例（1820–2022）</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --accent: #1d4ed8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+      margin-bottom: 20px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    h1 {
+      margin: 0 0 6px 0;
+      font-size: 1.55rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .source-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 16px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 18px;
+    }
+    .mode-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .mode-btn {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #334155;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .mode-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .mode-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+      user-select: none;
+      transition: opacity 0.15s ease, background 0.15s ease;
+    }
+    .legend-item:hover { background: #e2e8f0; }
+    .legend-item.muted { opacity: 0.35; }
+    .legend-swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      display: inline-block;
+    }
+    .chart-wrap {
+      position: relative;
+      width: 100%;
+      overflow-x: auto;
+    }
+    svg#chart {
+      display: block;
+      width: 100%;
+      min-width: 880px;
+      height: auto;
+    }
+    .tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.95);
+      color: #f8fafc;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+      z-index: 1000;
+      display: none;
+      min-width: 245px;
+    }
+    .tooltip-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .tooltip-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin: 3px 0;
+    }
+    .tooltip-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tooltip-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+    .tooltip-divider {
+      border-top: 1px solid rgba(255, 255, 255, 0.15);
+      margin: 7px 0;
+    }
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .stat-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .stat-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .table-wrap {
+      overflow-x: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      white-space: nowrap;
+    }
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: right;
+    }
+    th:first-child, td:first-child {
+      text-align: left;
+      position: sticky;
+      left: 0;
+      background: #ffffff;
+      font-weight: 600;
+      z-index: 2;
+    }
+    thead th {
+      background: #f1f5f9;
+      color: #0f172a;
+      font-weight: 700;
+    }
+    thead th:first-child { background: #f1f5f9; }
+    tr.total-row td {
+      background: #eff6ff;
+      font-weight: 700;
+    }
+    tr.total-row td:first-child { background: #eff6ff; }
+    tr.all-total-row td {
+      background: #f8fafc;
+      font-weight: 700;
+    }
+    tr.all-total-row td:first-child { background: #f8fafc; }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <header>
+        <div>
+          <h1>東亞各國移民至美國比例變化（1820–2022 財年）</h1>
+          <p class="subtitle">依據「最後居住國（Country of Last Residence）」統計各時期東亞國家與地區取得美國合法永久居民（LPR）比例</p>
+        </div>
+        <div class="source-badge">資料來源：美國國土安全部移民統計年鑑 2022</div>
+      </header>
+
+      <div class="controls">
+        <div class="mode-group">
+          <button class="mode-btn active" data-mode="ea">佔東亞移民總和比例（100% 堆疊）</button>
+          <button class="mode-btn" data-mode="all">佔全體美國移民總和比例</button>
+        </div>
+        <div class="legend" id="legend"></div>
+      </div>
+
+      <div class="chart-wrap">
+        <svg id="chart" viewBox="0 0 1180 500" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+
+      <div class="summary-grid" id="summaryGrid"></div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin: 0 0 12px 0; font-size: 1.15rem;">各時期百分比明細（<span id="tableModeLabel">佔東亞移民總和比例</span>）</h2>
+      <div class="table-wrap" id="tableWrap"></div>
+    </div>
+
+    <footer>
+      資料來源：美國國土安全部移民統計年鑑 2022（Office of Homeland Security Statistics, Yearbook of Immigration Statistics 2022 — Table 2）
+    </footer>
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+
+  <script>
+    const DATA = {"periods":["1820 to 1829","1830 to 1839","1840 to 1849","1850 to 1859","1860 to 1869","1870 to 1879","1880 to 1889","1890 to 1899","1900 to 1909","1910 to 1919","1920 to 1929","1930 to 1939","1940 to 1949","1950 to 1959","1960 to 1969","1970 to 1979","1980 to 1989","1990 to 1999","2000 to 2009","2010 to 2019","2020","2021","2022"],"series":[{"name":"China","values":[3,8,32,35933,54028,133139,65797,15268,19884,20916,30648,5874,16072,8836,14060,17627,170897,342058,591711,707314,39642,48072,62022]},{"name":"Hong Kong","values":[0,0,0,0,0,0,0,0,0,0,0,0,0,13781,67047,117350,112132,116894,57583,27341,2143,1602,2564]},{"name":"Japan","values":[0,0,0,0,138,193,1583,13998,139712,77125,42057,2683,1557,41968,40956,52812,44150,66582,84552,59145,4153,4336,4248]},{"name":"Korea (North \u0026 South)","values":[0,0,0,0,0,0,0,0,0,0,0,0,83,4845,27048,241192,322708,179770,209758,201059,16021,12352,14899]},{"name":"Taiwan","values":[0,0,0,0,0,0,0,0,0,0,0,0,0,721,15657,83155,119051,132647,92657,53860,4759,4233,4714]}],"eastAsiaTotal":[3,8,32,35933,54166,133332,67380,29266,159596,98041,72705,8557,17712,70151,164768,512136,768938,837951,1036261,1048719,66718,70595,88447],"allTotal":[128502,538381,1427337,2814554,2081261,2742137,5248568,3694294,8202388,6347380,4295510,699375,856608,2499268,3213749,4248203,6244379,9775398,10299430,10633446,707362,740002,1018349]};
+
+    const COLORS = {
+      "China": "#dc2626",
+      "Hong Kong": "#f59e0b",
+      "Japan": "#2563eb",
+      "Korea (North & South)": "#10b981",
+      "Taiwan": "#8b5cf6"
+    };
+
+    const LABELS_ZH = {
+      "China": "China（中國）",
+      "Hong Kong": "Hong Kong（香港）",
+      "Japan": "Japan（日本）",
+      "Korea (North & South)": "Korea（南北韓）",
+      "Taiwan": "Taiwan（台灣）"
+    };
+
+    let currentMode = "ea"; // 'ea' | 'all'
+    const hiddenSeries = new Set();
+
+    const svg = document.getElementById("chart");
+    const tooltip = document.getElementById("tooltip");
+    const legendEl = document.getElementById("legend");
+    const summaryGrid = document.getElementById("summaryGrid");
+    const tableWrap = document.getElementById("tableWrap");
+    const tableModeLabel = document.getElementById("tableModeLabel");
+
+    function fmtNum(n) {
+      return Number(n).toLocaleString("en-US");
+    }
+
+    function fmtPct(val) {
+      return (val * 100).toFixed(1) + "%";
+    }
+
+    function buildLegend() {
+      legendEl.innerHTML = "";
+      DATA.series.forEach(s => {
+        const item = document.createElement("div");
+        item.className = "legend-item" + (hiddenSeries.has(s.name) ? " muted" : "");
+        item.innerHTML = `<span class="legend-swatch" style="background:${COLORS[s.name]}"></span><span>${LABELS_ZH[s.name] || s.name}</span>`;
+        item.addEventListener("click", () => {
+          if (hiddenSeries.has(s.name)) hiddenSeries.delete(s.name);
+          else if (hiddenSeries.size < DATA.series.length - 1) hiddenSeries.add(s.name);
+          buildLegend();
+          render();
+        });
+        legendEl.appendChild(item);
+      });
+    }
+
+    function renderChart() {
+      const W = 1180, H = 500;
+      const margin = { top: 24, right: 24, bottom: 98, left: 64 };
+      const plotW = W - margin.left - margin.right;
+      const plotH = H - margin.top - margin.bottom;
+
+      const activeSeries = DATA.series.filter(s => !hiddenSeries.has(s.name));
+      const n = DATA.periods.length;
+      const denoms = currentMode === "ea" ? DATA.eastAsiaTotal : DATA.allTotal;
+
+      let maxPct = 1.0;
+      if (currentMode === "all") {
+        let peak = 0;
+        for (let i = 0; i < n; i++) {
+          let sum = 0;
+          activeSeries.forEach(s => sum += s.values[i]);
+          const ratio = DATA.allTotal[i] > 0 ? sum / DATA.allTotal[i] : 0;
+          if (ratio > peak) peak = ratio;
+        }
+        maxPct = Math.max(0.1, Math.ceil(peak * 10) / 10);
+      }
+
+      const ticks = [];
+      const tickCount = 5;
+      for (let t = 0; t <= tickCount; t++) {
+        ticks.push((maxPct / tickCount) * t);
+      }
+
+      const ns = "http://www.w3.org/2000/svg";
+      svg.innerHTML = "";
+
+      const yScale = pct => margin.top + plotH - (pct / maxPct) * plotH;
+
+      // Grid lines & Y-axis labels
+      ticks.forEach(t => {
+        const y = yScale(t);
+        const line = document.createElementNS(ns, "line");
+        line.setAttribute("x1", margin.left);
+        line.setAttribute("x2", W - margin.right);
+        line.setAttribute("y1", y);
+        line.setAttribute("y2", y);
+        line.setAttribute("stroke", t === 0 ? "#94a3b8" : "#e2e8f0");
+        line.setAttribute("stroke-width", t === 0 ? "1.5" : "1");
+        svg.appendChild(line);
+
+        const label = document.createElementNS(ns, "text");
+        label.setAttribute("x", margin.left - 10);
+        label.setAttribute("y", y + 4);
+        label.setAttribute("text-anchor", "end");
+        label.setAttribute("font-size", "12");
+        label.setAttribute("fill", "#475569");
+        label.textContent = Math.round(t * 100) + "%";
+        svg.appendChild(label);
+      });
+
+      // Y-axis title
+      const yTitle = document.createElementNS(ns, "text");
+      yTitle.setAttribute("x", 18);
+      yTitle.setAttribute("y", margin.top + plotH / 2);
+      yTitle.setAttribute("transform", `rotate(-90, 18, ${margin.top + plotH / 2})`);
+      yTitle.setAttribute("text-anchor", "middle");
+      yTitle.setAttribute("font-size", "12");
+      yTitle.setAttribute("font-weight", "600");
+      yTitle.setAttribute("fill", "#334155");
+      yTitle.textContent = currentMode === "ea" ? "佔東亞移民總和百分比 (%)" : "佔全體美國移民百分比 (%)";
+      svg.appendChild(yTitle);
+
+      const bandW = plotW / n;
+      const barW = Math.min(34, bandW * 0.68);
+
+      for (let i = 0; i < n; i++) {
+        const x = margin.left + i * bandW + (bandW - barW) / 2;
+        const denom = denoms[i];
+        let cumPct = 0;
+
+        // Draw stacked segments from bottom to top
+        for (let k = 0; k < activeSeries.length; k++) {
+          const s = activeSeries[k];
+          const val = s.values[i];
+          const pct = denom > 0 ? val / denom : 0;
+          if (pct <= 0) continue;
+
+          const yBottom = yScale(cumPct);
+          cumPct += pct;
+          const yTop = yScale(cumPct);
+          const rectH = Math.max(0.8, yBottom - yTop);
+
+          const rect = document.createElementNS(ns, "rect");
+          rect.setAttribute("x", x);
+          rect.setAttribute("y", yTop);
+          rect.setAttribute("width", barW);
+          rect.setAttribute("height", rectH);
+          rect.setAttribute("fill", COLORS[s.name]);
+          rect.setAttribute("stroke", "#ffffff");
+          rect.setAttribute("stroke-width", "0.6");
+          svg.appendChild(rect);
+        }
+
+        // Transparent hover overlay for full column
+        const hit = document.createElementNS(ns, "rect");
+        hit.setAttribute("x", margin.left + i * bandW);
+        hit.setAttribute("y", margin.top);
+        hit.setAttribute("width", bandW);
+        hit.setAttribute("height", plotH);
+        hit.setAttribute("fill", "transparent");
+        hit.style.cursor = "pointer";
+
+        hit.addEventListener("mouseenter", e => {
+          hit.setAttribute("fill", "rgba(29, 78, 216, 0.06)");
+          showTooltip(e, i);
+        });
+        hit.addEventListener("mousemove", e => moveTooltip(e));
+        hit.addEventListener("mouseleave", () => {
+          hit.setAttribute("fill", "transparent");
+          tooltip.style.display = "none";
+        });
+        svg.appendChild(hit);
+
+        // X-axis label
+        const xCenter = margin.left + i * bandW + bandW / 2;
+        const xLabel = document.createElementNS(ns, "text");
+        xLabel.setAttribute("x", xCenter);
+        xLabel.setAttribute("y", margin.top + plotH + 14);
+        xLabel.setAttribute("transform", `rotate(-40, ${xCenter}, ${margin.top + plotH + 14})`);
+        xLabel.setAttribute("text-anchor", "end");
+        xLabel.setAttribute("font-size", "11.5");
+        xLabel.setAttribute("fill", "#334155");
+        xLabel.textContent = DATA.periods[i];
+        svg.appendChild(xLabel);
+      }
+    }
+
+    function showTooltip(e, idx) {
+      const period = DATA.periods[idx];
+      const eaSum = DATA.eastAsiaTotal[idx];
+      const allSum = DATA.allTotal[idx];
+
+      let rowsHtml = "";
+      DATA.series.forEach(s => {
+        if (hiddenSeries.has(s.name)) return;
+        const v = s.values[idx];
+        const pctEA = eaSum > 0 ? fmtPct(v / eaSum) : "0.0%";
+        const pctAll = allSum > 0 ? fmtPct(v / allSum) : "0.0%";
+        const displayPct = currentMode === "ea" ? pctEA : pctAll;
+        rowsHtml += `
+          <div class="tooltip-row">
+            <span class="tooltip-left">
+              <span class="tooltip-dot" style="background:${COLORS[s.name]}"></span>
+              <span>${LABELS_ZH[s.name] || s.name}</span>
+            </span>
+            <span><strong>${displayPct}</strong> (${fmtNum(v)})</span>
+          </div>
+        `;
+      });
+
+      const eaShareOfAll = allSum > 0 ? fmtPct(eaSum / allSum) : "0.0%";
+      tooltip.innerHTML = `
+        <div class="tooltip-title">${period}</div>
+        ${rowsHtml}
+        <div class="tooltip-divider"></div>
+        <div class="tooltip-row">
+          <span>東亞移民總和</span>
+          <span><strong>${fmtNum(eaSum)}</strong> (${eaShareOfAll})</span>
+        </div>
+        <div class="tooltip-row">
+          <span>全體移民總和</span>
+          <span><strong>${fmtNum(allSum)}</strong></span>
+        </div>
+      `;
+      tooltip.style.display = "block";
+      moveTooltip(e);
+    }
+
+    function moveTooltip(e) {
+      const pad = 16;
+      let left = e.clientX + pad;
+      let top = e.clientY + pad;
+      const rect = tooltip.getBoundingClientRect();
+      if (left + rect.width > window.innerWidth - 12) {
+        left = e.clientX - rect.width - pad;
+      }
+      if (top + rect.height > window.innerHeight - 12) {
+        top = e.clientY - rect.height - pad;
+      }
+      tooltip.style.left = left + "px";
+      tooltip.style.top = top + "px";
+    }
+
+    function renderSummary() {
+      const totalEAAllYears = DATA.eastAsiaTotal.reduce((a, b) => a + b, 0);
+      const totalAllAllYears = DATA.allTotal.reduce((a, b) => a + b, 0);
+      const latestIdx = DATA.periods.length - 1;
+      const peakEA = Math.max(...DATA.eastAsiaTotal);
+      const peakPeriod = DATA.periods[DATA.eastAsiaTotal.indexOf(peakEA)];
+
+      summaryGrid.innerHTML = `
+        <div class="stat-box">
+          <div class="stat-label">1820–2022 東亞移民累計總數</div>
+          <div class="stat-value">${fmtNum(totalEAAllYears)}</div>
+          <div class="stat-sub">佔全體美國移民累計 ${fmtPct(totalEAAllYears / totalAllAllYears)}</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">1820–2022 全體移民累計總數</div>
+          <div class="stat-value">${fmtNum(totalAllAllYears)}</div>
+          <div class="stat-sub">涵蓋 23 個時間區段</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">東亞移民人數最高時期</div>
+          <div class="stat-value">${peakPeriod}</div>
+          <div class="stat-sub">${fmtNum(peakEA)} 人</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">最新年度（${DATA.periods[latestIdx]}）東亞佔比</div>
+          <div class="stat-value">${fmtPct(DATA.eastAsiaTotal[latestIdx] / DATA.allTotal[latestIdx])}</div>
+          <div class="stat-sub">東亞 ${fmtNum(DATA.eastAsiaTotal[latestIdx])} / 全體 ${fmtNum(DATA.allTotal[latestIdx])}</div>
+        </div>
+      `;
+    }
+
+    function renderTable() {
+      tableModeLabel.textContent = currentMode === "ea" ? "佔東亞移民總和比例" : "佔全體美國移民總和比例";
+      const denoms = currentMode === "ea" ? DATA.eastAsiaTotal : DATA.allTotal;
+
+      let html = "<table><thead><tr><th>國家 / 時間區段</th>";
+      DATA.periods.forEach(p => { html += `<th>${p}</th>`; });
+      html += "</tr></thead><tbody>";
+
+      DATA.series.forEach(s => {
+        html += `<tr><td>${LABELS_ZH[s.name] || s.name}</td>`;
+        for (let i = 0; i < DATA.periods.length; i++) {
+          const pct = denoms[i] > 0 ? fmtPct(s.values[i] / denoms[i]) : "0.0%";
+          html += `<td>${pct}</td>`;
+        }
+        html += "</tr>";
+      });
+
+      html += `<tr class="total-row"><td>東亞移民總和（人數 / 佔全體）</td>`;
+      for (let i = 0; i < DATA.periods.length; i++) {
+        const pct = currentMode === "ea" ? "100.0%" : fmtPct(DATA.eastAsiaTotal[i] / DATA.allTotal[i]);
+        html += `<td>${fmtNum(DATA.eastAsiaTotal[i])} (${pct})</td>`;
+      }
+      html += "</tr>";
+
+      html += `<tr class="all-total-row"><td>全體移民總和（人數）</td>`;
+      for (let i = 0; i < DATA.periods.length; i++) {
+        html += `<td>${fmtNum(DATA.allTotal[i])}</td>`;
+      }
+      html += "</tr></tbody></table>";
+
+      tableWrap.innerHTML = html;
+    }
+
+    function render() {
+      renderChart();
+      renderTable();
+    }
+
+    document.querySelectorAll(".mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentMode = btn.dataset.mode;
+        render();
+      });
+    });
+
+    buildLegend();
+    renderSummary();
+    render();
+  </script>
+</body>
+</html>

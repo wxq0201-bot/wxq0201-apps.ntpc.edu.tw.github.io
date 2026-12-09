@@ -1,0 +1,1100 @@
+﻿<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D 地圖桑基流向圖 — 東亞各國移入美國比例變化（1820–2022）</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --panel: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #38bdf8;
+      --accent-btn: #2563eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 18px;
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #172554 0%, #0b1120 65%);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+    }
+    .card {
+      background: rgba(17, 24, 39, 0.92);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 22px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(8px);
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0 0 4px 0;
+      font-size: 1.48rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .subtitle {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .source-badge {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+    .period-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 14px;
+    }
+    .period-pill {
+      font-size: 1.42rem;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: 0.4px;
+    }
+    .period-metrics {
+      font-size: 0.9rem;
+      color: #cbd5e1;
+    }
+    .period-metrics strong { color: #ffffff; }
+    .toolbar-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .pill-btn {
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #cbd5e1;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pill-btn:hover { border-color: var(--accent); color: #ffffff; }
+    .pill-btn.active {
+      background: var(--accent-btn);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      gap: 16px;
+      align-items: stretch;
+    }
+    @media (max-width: 980px) {
+      .main-grid { grid-template-columns: 1fr; }
+    }
+    .globe-box {
+      position: relative;
+      background: radial-gradient(circle at 50% 45%, #0f172a 0%, #020617 100%);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      min-height: 470px;
+    }
+    canvas#globeCanvas {
+      display: block;
+      width: 100%;
+      height: 480px;
+      cursor: grab;
+    }
+    canvas#globeCanvas:active { cursor: grabbing; }
+    .globe-hint {
+      position: absolute;
+      left: 14px;
+      bottom: 12px;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #cbd5e1;
+      font-size: 0.78rem;
+      padding: 5px 10px;
+      border-radius: 8px;
+      pointer-events: none;
+    }
+    .side-panel {
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .side-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin: 0 0 8px 0;
+      color: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .country-row {
+      margin-bottom: 12px;
+    }
+    .country-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      margin-bottom: 4px;
+    }
+    .country-name {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 700;
+    }
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+    .country-sub {
+      font-size: 0.77rem;
+      color: var(--muted);
+      margin-top: 2px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .totals-box {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.86rem;
+    }
+    .totals-line {
+      display: flex;
+      justify-content: space-between;
+      margin: 4px 0;
+    }
+    .timeline-card {
+      background: rgba(30, 41, 59, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-top: 14px;
+    }
+    .timeline-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .play-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-btn);
+      color: #ffffff;
+      border: none;
+      border-radius: 9px;
+      padding: 9px 18px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
+      transition: background 0.15s ease;
+    }
+    .play-btn:hover { background: #1d4ed8; }
+    .play-btn.paused {
+      background: #0d9488;
+      box-shadow: 0 4px 14px rgba(13, 148, 136, 0.4);
+    }
+    .play-btn.paused:hover { background: #0f766e; }
+    .ctrl-btn {
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: #e2e8f0;
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .ctrl-btn:hover { border-color: var(--accent); color: #ffffff; }
+    .speed-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.86rem;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+    select#speedSelect {
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      font-size: 0.86rem;
+      color: #f8fafc;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    svg#sparkline {
+      display: block;
+      width: 100%;
+      height: 46px;
+    }
+    input[type="range"]#timeSlider {
+      width: 100%;
+      cursor: pointer;
+      accent-color: var(--accent);
+      margin: 4px 0 8px 0;
+    }
+    .ticks-grid {
+      display: grid;
+      grid-template-columns: repeat(23, minmax(0, 1fr));
+      gap: 3px;
+    }
+    .tick-btn {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 5px;
+      padding: 4px 2px;
+      font-size: 0.69rem;
+      color: #94a3b8;
+      cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tick-btn:hover { border-color: var(--accent); color: #f8fafc; }
+    .tick-btn.active {
+      background: var(--accent-btn);
+      border-color: var(--accent);
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .tooltip {
+      position: fixed;
+      pointer-events: none;
+      background: rgba(2, 6, 23, 0.94);
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      color: #f8fafc;
+      padding: 10px 13px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      z-index: 1000;
+      display: none;
+      min-width: 215px;
+    }
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.86rem;
+      margin-top: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <header>
+        <div>
+          <h1>東亞各國移入美國流量 — 3D 地球桑基流向圖（1820–2022 財年）</h1>
+          <p class="subtitle">3D 弧線粗細代表各東亞國家移入美國的比例，隨下方時間軸逐期動態播放太平洋兩岸流量變化</p>
+        </div>
+        <div class="source-badge">資料來源：美國國土安全部移民統計年鑑 2022</div>
+      </header>
+
+      <div class="top-bar">
+        <div class="period-banner">
+          <span class="period-pill" id="periodTitle">1820 to 1829</span>
+          <span class="period-metrics" id="periodMetrics"></span>
+        </div>
+        <div class="toolbar-btns">
+          <button class="pill-btn active" data-scale="ratio">線條粗細：佔東亞比例</button>
+          <button class="pill-btn" data-scale="volume">線條粗細：跨期流量尺度</button>
+          <button class="pill-btn" id="resetViewBtn" type="button">🌐 重設 3D 視角</button>
+        </div>
+      </div>
+
+      <div class="main-grid">
+        <div class="globe-box">
+          <canvas id="globeCanvas"></canvas>
+          <div class="globe-hint">拖曳可旋轉 3D 地球｜滾輪可縮放｜滑鼠移至弧線或國家節點可查看詳細比例</div>
+        </div>
+
+        <aside class="side-panel">
+          <div>
+            <h2 class="side-title">當期各國移入比例與人數</h2>
+            <div id="countryBars"></div>
+          </div>
+          <div class="totals-box" id="totalsBox"></div>
+        </aside>
+      </div>
+
+      <div class="timeline-card">
+        <div class="timeline-controls">
+          <div class="btn-group">
+            <button id="playPauseBtn" class="play-btn" type="button">⏸ 暫停</button>
+            <button id="prevBtn" class="ctrl-btn" type="button">⏮ 上一段</button>
+            <button id="nextBtn" class="ctrl-btn" type="button">⏭ 下一段</button>
+            <button id="resetBtn" class="ctrl-btn" type="button">↺ 從頭播放</button>
+          </div>
+          <div class="speed-wrap">
+            <label for="speedSelect">播放速度：</label>
+            <select id="speedSelect">
+              <option value="2400">慢速 (0.75x)</option>
+              <option value="1600" selected>標準 (1x)</option>
+              <option value="1000">快速 (1.5x)</option>
+              <option value="650">極速 (2x)</option>
+            </select>
+            <label style="margin-left: 8px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer;">
+              <input type="checkbox" id="loopToggle" checked /> 循環播放
+            </label>
+          </div>
+        </div>
+
+        <svg id="sparkline" viewBox="0 0 1120 46" preserveAspectRatio="none"></svg>
+        <input type="range" id="timeSlider" min="0" max="22" step="1" value="0" />
+        <div class="ticks-grid" id="ticksGrid"></div>
+      </div>
+    </div>
+
+    <footer>
+      資料來源：美國國土安全部移民統計年鑑 2022（Office of Homeland Security Statistics, Yearbook of Immigration Statistics 2022 — Table 2）｜按空白鍵可暫停／繼續
+    </footer>
+  </div>
+
+  <div class="tooltip" id="tooltip"></div>
+
+  <script>
+    const DATA = {"periods":["1820 to 1829","1830 to 1839","1840 to 1849","1850 to 1859","1860 to 1869","1870 to 1879","1880 to 1889","1890 to 1899","1900 to 1909","1910 to 1919","1920 to 1929","1930 to 1939","1940 to 1949","1950 to 1959","1960 to 1969","1970 to 1979","1980 to 1989","1990 to 1999","2000 to 2009","2010 to 2019","2020","2021","2022"],"series":[{"name":"China","values":[3,8,32,35933,54028,133139,65797,15268,19884,20916,30648,5874,16072,8836,14060,17627,170897,342058,591711,707314,39642,48072,62022]},{"name":"Hong Kong","values":[0,0,0,0,0,0,0,0,0,0,0,0,0,13781,67047,117350,112132,116894,57583,27341,2143,1602,2564]},{"name":"Japan","values":[0,0,0,0,138,193,1583,13998,139712,77125,42057,2683,1557,41968,40956,52812,44150,66582,84552,59145,4153,4336,4248]},{"name":"Korea (North \u0026 South)","values":[0,0,0,0,0,0,0,0,0,0,0,0,83,4845,27048,241192,322708,179770,209758,201059,16021,12352,14899]},{"name":"Taiwan","values":[0,0,0,0,0,0,0,0,0,0,0,0,0,721,15657,83155,119051,132647,92657,53860,4759,4233,4714]}],"eastAsiaTotal":[3,8,32,35933,54166,133332,67380,29266,159596,98041,72705,8557,17712,70151,164768,512136,768938,837951,1036261,1048719,66718,70595,88447],"allTotal":[128502,538381,1427337,2814554,2081261,2742137,5248568,3694294,8202388,6347380,4295510,699375,856608,2499268,3213749,4248203,6244379,9775398,10299430,10633446,707362,740002,1018349]};
+
+    const COUNTRY_META = {
+      "China": { zh: "China（中國）", color: "#f87171", lat: 35.0, lon: 104.5, destOffsetLat: 4.5 },
+      "Hong Kong": { zh: "Hong Kong（香港）", color: "#fbbf24", lat: 22.3, lon: 114.2, destOffsetLat: 2.2 },
+      "Japan": { zh: "Japan（日本）", color: "#60a5fa", lat: 36.2, lon: 138.3, destOffsetLat: 0.0 },
+      "Korea (North & South)": { zh: "Korea（南北韓）", color: "#34d399", lat: 36.5, lon: 127.8, destOffsetLat: -2.2 },
+      "Taiwan": { zh: "Taiwan（台灣）", color: "#c084fc", lat: 23.7, lon: 121.0, destOffsetLat: -4.5 }
+    };
+
+    const USA_POINT = { lat: 38.5, lon: -98.5 };
+
+    // Simplified world coastline polygons [lon, lat] for crisp 3D globe context
+    const LAND_POLYGONS = [
+      // North America
+      [[-166,60],[-160,71],[-141,70],[-125,70],[-105,69],[-92,69],[-80,62],[-64,60],[-56,52],[-60,46],[-67,45],[-70,42],[-74,40.7],[-75.5,35.2],[-80.2,25.8],[-82,28],[-90,29],[-97,26],[-96,19],[-87,21],[-84,15],[-83,9],[-78,9],[-85,11],[-92,14],[-105,20],[-110,24],[-117,32.5],[-122.4,37.8],[-124.5,48.3],[-135,57],[-150,60],[-166,60]],
+      // South America
+      [[-78,9],[-72,12],[-60,8],[-50,0],[-35,-6],[-38,-14],[-41,-22],[-53,-33],[-65,-43],[-68,-54],[-74,-52],[-72,-37],[-70,-18],[-81,-5],[-78,9]],
+      // Eurasia
+      [[-9,38],[-9,43],[-2,48],[9,54],[12,57],[5,61],[18,69],[30,70],[60,70],[105,75],[140,72],[170,66],[162,60],[156,51],[141,53],[135,44],[129,35],[126.5,37.5],[124,40],[121,39],[122,37],[120,35],[121.5,31.2],[119.5,26],[114.2,22.3],[110,20],[108,21.5],[109,12],[105,9],[100.5,13.7],[103.8,1.3],[98,10],[96,16],[90,22],[80,13],[77.5,8],[72.8,19],[67,25],[56,26],[44,13],[34,28],[32,31],[36,36],[26,40],[22,37],[12,42],[5,43],[-5,36],[-9,38]],
+      // Africa
+      [[-17,15],[-16,28],[-6,35],[10,37],[32,31],[43,12],[51,12],[40,-5],[35,-24],[20,-35],[15,-26],[12,-6],[8,4],[-8,5],[-17,15]],
+      // Japan (Honshu + Kyushu)
+      [[130,31.5],[131,34],[135,34.5],[137,35],[139.8,35.6],[141,38],[141,41.2],[139.8,40.5],[137,37],[132,35],[130,33.5],[130,31.5]],
+      // Hokkaido
+      [[140,42],[141.5,45.4],[145.5,43.3],[143,42],[140,42]],
+      // Taiwan
+      [[120.2,22.0],[120.1,23.5],[121.5,25.1],[121.9,24.8],[121.5,23.0],[120.8,21.9],[120.2,22.0]],
+      // Philippines & Borneo & Sumatra
+      [[120,14],[120.5,18.5],[122.3,18.2],[122.5,14],[120,14]],
+      [[122,7],[126,9],[126.5,6],[122,7]],
+      [[109,1],[117,6],[118,0],[114,-3],[109,1]],
+      [[95,5],[105,-5],[103,-6],[95,5]],
+      // Australia
+      [[114,-22],[122,-17],[130,-12],[136,-12],[142,-11],[146,-18],[153,-27],[150,-37],[140,-38],[131,-32],[115,-34],[114,-22]],
+      // Greenland
+      [[-52,60],[-42,60],[-20,70],[-18,81],[-50,82],[-70,77],[-55,68],[-52,60]]
+    ];
+
+    const N = DATA.periods.length;
+    const maxEA = Math.max(...DATA.eastAsiaTotal);
+
+    let currentIdx = 0;
+    let isPlaying = true;
+    let scaleMode = "ratio"; // 'ratio' | 'volume'
+    let intervalMs = 1600;
+    let timerId = null;
+
+    // Smoothly interpolated values for current frame
+    let animVals = DATA.series.map(s => s.values[0]);
+    let animEATotal = DATA.eastAsiaTotal[0];
+    let animAllTotal = DATA.allTotal[0];
+    let targetStartVals = [...animVals];
+    let targetEndVals = [...animVals];
+    let targetStartEA = animEATotal;
+    let targetEndEA = animEATotal;
+    let targetStartAll = animAllTotal;
+    let targetEndAll = animAllTotal;
+    let transStartTime = performance.now();
+    let transDuration = 400;
+
+    // 3D Globe Camera (centered over North Pacific so East Asia & USA both face viewer)
+    let viewLon = 176;   // degrees
+    let viewLat = 26;    // degrees
+    let zoom = 1.05;
+    let isDragging = false;
+    let lastMouseX = 0, lastMouseY = 0;
+    let hoveredCountry = null;
+
+    // Cached 2D screen curves for hit-testing hover
+    let arcHitPaths = [];
+    let nodeHitPoints = [];
+
+    const canvas = document.getElementById("globeCanvas");
+    const ctx = canvas.getContext("2d");
+    const tooltip = document.getElementById("tooltip");
+    const periodTitle = document.getElementById("periodTitle");
+    const periodMetrics = document.getElementById("periodMetrics");
+    const countryBarsEl = document.getElementById("countryBars");
+    const totalsBoxEl = document.getElementById("totalsBox");
+    const playPauseBtn = document.getElementById("playPauseBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const resetViewBtn = document.getElementById("resetViewBtn");
+    const speedSelect = document.getElementById("speedSelect");
+    const loopToggle = document.getElementById("loopToggle");
+    const timeSlider = document.getElementById("timeSlider");
+    const ticksGrid = document.getElementById("ticksGrid");
+    const sparkSvg = document.getElementById("sparkline");
+
+    function fmtNum(n) {
+      return Math.round(n).toLocaleString("en-US");
+    }
+
+    function fmtPct(r) {
+      return (r * 100).toFixed(1) + "%";
+    }
+
+    function shortPeriodLabel(p) {
+      return p.includes(" to ") ? p.split(" to ")[0] + "s" : p;
+    }
+
+    // 3D spherical math
+    function deg2rad(d) { return (d * Math.PI) / 180; }
+
+    function latLonToVec3(lat, lon, alt = 1.0) {
+      const phi = deg2rad(lat);
+      const lam = deg2rad(lon);
+      const cosPhi = Math.cos(phi);
+      return [
+        alt * cosPhi * Math.sin(lam),
+        alt * Math.sin(phi),
+        alt * cosPhi * Math.cos(lam)
+      ];
+    }
+
+    function rotateVec3(v, centerLat, centerLon) {
+      // Rotate around Y by -centerLon, then around X by +centerLat
+      const lam = deg2rad(-centerLon);
+      const phi = deg2rad(centerLat);
+      const cosL = Math.cos(lam), sinL = Math.sin(lam);
+      const x1 = v[0] * cosL + v[2] * sinL;
+      const y1 = v[1];
+      const z1 = -v[0] * sinL + v[2] * cosL;
+
+      const cosP = Math.cos(phi), sinP = Math.sin(phi);
+      const x2 = x1;
+      const y2 = y1 * cosP - z1 * sinP;
+      const z2 = y1 * sinP + z1 * cosP;
+      return [x2, y2, z2];
+    }
+
+    function project(v3, cx, cy, R) {
+      const rot = rotateVec3(v3, viewLat, viewLon);
+      return {
+        x: cx + rot[0] * R,
+        y: cy - rot[1] * R,
+        z: rot[2],
+        visible: rot[2] > -0.02 || Math.hypot(rot[0], rot[1]) >= 0.995
+      };
+    }
+
+    function projectSurfaceClamped(v3, cx, cy, R) {
+      const rot = rotateVec3(v3, viewLat, viewLon);
+      let rx = rot[0], ry = rot[1];
+      if (rot[2] < 0) {
+        const len = Math.hypot(rx, ry) || 1;
+        rx /= len;
+        ry /= len;
+      }
+      return { x: cx + rx * R, y: cy - ry * R, z: rot[2] };
+    }
+
+    function slerpVec3(a, b, t) {
+      const dot = Math.max(-1, Math.min(1, a[0]*b[0] + a[1]*b[1] + a[2]*b[2]));
+      const omega = Math.acos(dot);
+      if (omega < 1e-4) {
+        return [
+          a[0] + (b[0] - a[0]) * t,
+          a[1] + (b[1] - a[1]) * t,
+          a[2] + (b[2] - a[2]) * t
+        ];
+      }
+      const sinO = Math.sin(omega);
+      const s0 = Math.sin((1 - t) * omega) / sinO;
+      const s1 = Math.sin(t * omega) / sinO;
+      return [
+        a[0]*s0 + b[0]*s1,
+        a[1]*s0 + b[1]*s1,
+        a[2]*s0 + b[2]*s1
+      ];
+    }
+
+    function resizeCanvas() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(500, rect.width) * dpr;
+      canvas.height = 480 * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawGlobe(now) {
+      // Update smooth period transition
+      const rawT = Math.min(1, (now - transStartTime) / transDuration);
+      const easeT = 1 - Math.pow(1 - rawT, 3);
+      animVals = targetStartVals.map((sv, i) => sv + (targetEndVals[i] - sv) * easeT);
+      animEATotal = targetStartEA + (targetEndEA - targetStartEA) * easeT;
+      animAllTotal = targetStartAll + (targetEndAll - targetStartAll) * easeT;
+
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      const cx = w / 2;
+      const cy = h / 2 + 10;
+      const R = Math.min(w, h) * 0.42 * zoom;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Atmospheric outer glow
+      const atmo = ctx.createRadialGradient(cx, cy, R * 0.85, cx, cy, R * 1.24);
+      atmo.addColorStop(0, "rgba(56, 189, 248, 0.22)");
+      atmo.addColorStop(0.65, "rgba(37, 99, 235, 0.08)");
+      atmo.addColorStop(1, "rgba(2, 6, 23, 0)");
+      ctx.fillStyle = atmo;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R * 1.24, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 3D Ocean Sphere
+      const ocean = ctx.createRadialGradient(cx - R * 0.28, cy - R * 0.28, R * 0.1, cx, cy, R);
+      ocean.addColorStop(0, "#1e3a8a");
+      ocean.addColorStop(0.55, "#0f2759");
+      ocean.addColorStop(1, "#06112b");
+      ctx.fillStyle = ocean;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Clip interior of sphere for graticules & landmasses
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Graticule lines (lat/lon grid)
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+      ctx.lineWidth = 0.8;
+      for (let lat = -60; lat <= 60; lat += 30) {
+        ctx.beginPath();
+        let started = false;
+        for (let lon = -180; lon <= 180; lon += 6) {
+          const p = project(latLonToVec3(lat, lon, 1.0), cx, cy, R);
+          if (p.z > 0) {
+            if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+            else ctx.lineTo(p.x, p.y);
+          } else {
+            started = false;
+          }
+        }
+        ctx.stroke();
+      }
+      for (let lon = -180; lon < 180; lon += 30) {
+        ctx.beginPath();
+        let started = false;
+        for (let lat = -84; lat <= 84; lat += 6) {
+          const p = project(latLonToVec3(lat, lon, 1.0), cx, cy, R);
+          if (p.z > 0) {
+            if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+            else ctx.lineTo(p.x, p.y);
+          } else {
+            started = false;
+          }
+        }
+        ctx.stroke();
+      }
+
+      // Landmass polygons (subdivided on sphere and clamped cleanly to visible hemisphere)
+      ctx.fillStyle = "#1e293b";
+      ctx.strokeStyle = "rgba(100, 116, 139, 0.58)";
+      ctx.lineWidth = 1.0;
+      LAND_POLYGONS.forEach(poly => {
+        const hasVisible = poly.some(pt => rotateVec3(latLonToVec3(pt[1], pt[0], 1.0), viewLat, viewLon)[2] > -0.15);
+        if (!hasVisible) return;
+        ctx.beginPath();
+        let first = true;
+        for (let i = 0; i < poly.length - 1; i++) {
+          const vA = latLonToVec3(poly[i][1], poly[i][0], 1.0);
+          const vB = latLonToVec3(poly[i + 1][1], poly[i + 1][0], 1.0);
+          const subSteps = 6;
+          for (let s = 0; s < subSteps; s++) {
+            const v = slerpVec3(vA, vB, s / subSteps);
+            const p = projectSurfaceClamped(v, cx, cy, R);
+            if (first) { ctx.moveTo(p.x, p.y); first = false; }
+            else ctx.lineTo(p.x, p.y);
+          }
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      ctx.restore();
+
+      // Sphere rim highlight
+      ctx.strokeStyle = "rgba(125, 211, 252, 0.35)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Draw 3D Sankey Arcs from East Asian countries -> USA
+      arcHitPaths = [];
+      nodeHitPoints = [];
+      const safeEA = Math.max(0, animEATotal);
+      const scaleFactor = scaleMode === "volume"
+        ? (safeEA > 0 ? Math.max(0.22, Math.sqrt(safeEA / maxEA)) : 0)
+        : 1.0;
+
+      const usaBase = latLonToVec3(USA_POINT.lat, USA_POINT.lon, 1.0);
+      const usaProj = project(usaBase, cx, cy, R);
+
+      DATA.series.forEach((s, idx) => {
+        const meta = COUNTRY_META[s.name];
+        const val = Math.max(0, animVals[idx]);
+        const shareEA = safeEA > 0 ? val / safeEA : 0;
+        const shareAll = animAllTotal > 0 ? val / animAllTotal : 0;
+
+        // Line thickness proportional to immigration share
+        const lineW = val > 0 ? Math.max(1.8, shareEA * 22 * scaleFactor) : 0;
+        const isHovered = hoveredCountry === s.name;
+
+        const srcVec = latLonToVec3(meta.lat, meta.lon, 1.0);
+        const destVec = latLonToVec3(USA_POINT.lat + meta.destOffsetLat, USA_POINT.lon, 1.0);
+        const steps = 44;
+        const pts = [];
+
+        for (let tIdx = 0; tIdx <= steps; tIdx++) {
+          const t = tIdx / steps;
+          const base = slerpVec3(srcVec, destVec, t);
+          // 3D arc elevation peaking in mid-Pacific
+          const alt = 1.0 + Math.sin(Math.PI * t) * (0.24 + idx * 0.025);
+          const elevated = [base[0] * alt, base[1] * alt, base[2] * alt];
+          pts.push(project(elevated, cx, cy, R));
+        }
+
+        if (lineW > 0) {
+          // Outer soft glow
+          ctx.save();
+          ctx.beginPath();
+          let started = false;
+          pts.forEach(p => {
+            if (p.visible) {
+              if (!started) { ctx.moveTo(p.x, p.y); started = true; }
+              else ctx.lineTo(p.x, p.y);
+            } else { started = false; }
+          });
+          ctx.strokeStyle = meta.color;
+          ctx.globalAlpha = isHovered ? 0.35 : 0.16;
+          ctx.lineWidth = lineW + 7;
+          ctx.lineCap = "round";
+          ctx.stroke();
+
+          // Core Sankey 3D ribbon stroke
+          ctx.globalAlpha = isHovered ? 0.98 : 0.85;
+          ctx.lineWidth = lineW;
+          ctx.stroke();
+          ctx.restore();
+
+          // Moving glowing flow particles along the 3D arc
+          const particleCount = shareEA > 0.25 ? 3 : (shareEA > 0.05 ? 2 : 1);
+          for (let pIdx = 0; pIdx < particleCount; pIdx++) {
+            const phase = ((now * 0.00038 + idx * 0.19 + pIdx / particleCount) % 1);
+            const ptIdx = Math.min(steps, Math.floor(phase * steps));
+            const pt = pts[ptIdx];
+            if (pt && pt.visible) {
+              ctx.save();
+              ctx.fillStyle = "#ffffff";
+              ctx.shadowColor = meta.color;
+              ctx.shadowBlur = 10;
+              ctx.beginPath();
+              ctx.arc(pt.x, pt.y, Math.max(2.2, Math.min(5.5, lineW * 0.42)), 0, Math.PI * 2);
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+
+          arcHitPaths.push({ name: s.name, val, shareEA, shareAll, pts, width: Math.max(10, lineW + 6) });
+        }
+
+        // Source node marker on 3D surface
+        const srcProj = project(srcVec, cx, cy, R);
+        if (srcProj.visible) {
+          const rNode = val > 0 ? Math.max(4.5, Math.min(11, 4 + shareEA * 7)) : 3.5;
+          ctx.save();
+          ctx.fillStyle = val > 0 ? meta.color : "#475569";
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(srcProj.x, srcProj.y, rNode, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          // Label for country
+          ctx.font = "700 12px 'Microsoft JhengHei', sans-serif";
+          ctx.fillStyle = val > 0 ? "#f8fafc" : "#64748b";
+          ctx.textAlign = "right";
+          const labelOffsetX = s.name === "Japan" ? 10 : -10;
+          const labelAlign = s.name === "Japan" ? "left" : "right";
+          ctx.textAlign = labelAlign;
+          const yNudge = s.name === "Hong Kong" ? 14 : (s.name === "Korea (North & South)" ? -10 : (s.name === "Taiwan" ? 6 : -6));
+          ctx.fillText(`${s.name.split(" ")[0]} ${fmtPct(shareEA)}`, srcProj.x + labelOffsetX, srcProj.y + yNudge);
+          ctx.restore();
+
+          nodeHitPoints.push({ name: s.name, val, shareEA, shareAll, x: srcProj.x, y: srcProj.y, r: rNode + 8 });
+        }
+      });
+
+      // USA Destination Hub Marker
+      if (usaProj.visible) {
+        const pulse = 1 + Math.sin(now * 0.005) * 0.14;
+        ctx.save();
+        ctx.fillStyle = "rgba(56, 189, 248, 0.25)";
+        ctx.beginPath();
+        ctx.arc(usaProj.x, usaProj.y, 17 * pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#38bdf8";
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(usaProj.x, usaProj.y, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = "800 13px 'Microsoft JhengHei', sans-serif";
+        ctx.fillStyle = "#ffffff";
+        ctx.textAlign = "left";
+        ctx.fillText("美國 (USA)", usaProj.x + 14, usaProj.y - 4);
+        ctx.font = "600 11.5px 'Microsoft JhengHei', sans-serif";
+        ctx.fillStyle = "#7dd3fc";
+        ctx.fillText(`東亞合計 ${fmtNum(safeEA)} 人`, usaProj.x + 14, usaProj.y + 13);
+        ctx.restore();
+      }
+
+      requestAnimationFrame(drawGlobe);
+    }
+
+    function updateSidePanel(idx) {
+      const ea = DATA.eastAsiaTotal[idx];
+      const all = DATA.allTotal[idx];
+      const share = all > 0 ? fmtPct(ea / all) : "0.0%";
+
+      periodTitle.textContent = DATA.periods[idx];
+      periodMetrics.innerHTML = `東亞移入總和：<strong>${fmtNum(ea)}</strong> 人 ｜ 全體移入總和：<strong>${fmtNum(all)}</strong> 人 ｜ 東亞佔全體比例：<strong>${share}</strong>`;
+
+      let html = "";
+      DATA.series.forEach(s => {
+        const meta = COUNTRY_META[s.name];
+        const v = s.values[idx];
+        const pctEA = ea > 0 ? v / ea : 0;
+        const pctAll = all > 0 ? v / all : 0;
+        html += `
+          <div class="country-row">
+            <div class="country-head">
+              <span class="country-name"><span class="dot" style="background:${meta.color}"></span>${meta.zh}</span>
+              <span><strong>${fmtPct(pctEA)}</strong></span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${(pctEA * 100).toFixed(1)}%; background:${meta.color}"></div>
+            </div>
+            <div class="country-sub">
+              <span>${fmtNum(v)} 人</span>
+              <span>佔全美移民 ${fmtPct(pctAll)}</span>
+            </div>
+          </div>
+        `;
+      });
+      countryBarsEl.innerHTML = html;
+
+      totalsBoxEl.innerHTML = `
+        <div class="totals-line"><span>東亞移民總和</span><strong>${fmtNum(ea)} 人</strong></div>
+        <div class="totals-line"><span>全體移民總和</span><strong>${fmtNum(all)} 人</strong></div>
+        <div class="totals-line" style="color:#7dd3fc;"><span>東亞佔全體比例</span><strong>${share}</strong></div>
+      `;
+    }
+
+    function buildTicks() {
+      ticksGrid.innerHTML = "";
+      DATA.periods.forEach((p, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tick-btn" + (idx === 0 ? " active" : "");
+        btn.title = p;
+        btn.textContent = shortPeriodLabel(p);
+        btn.addEventListener("click", () => goToPeriod(idx));
+        ticksGrid.appendChild(btn);
+      });
+    }
+
+    function renderSparkline(activeIdx) {
+      const W = 1120, H = 46;
+      const ns = "http://www.w3.org/2000/svg";
+      sparkSvg.innerHTML = "";
+      const barW = W / N;
+      DATA.eastAsiaTotal.forEach((val, idx) => {
+        const h = Math.max(2, (val / maxEA) * (H - 6));
+        const rect = document.createElementNS(ns, "rect");
+        rect.setAttribute("x", idx * barW + 3);
+        rect.setAttribute("y", H - h);
+        rect.setAttribute("width", Math.max(4, barW - 6));
+        rect.setAttribute("height", h);
+        rect.setAttribute("rx", "2");
+        rect.setAttribute("fill", idx === activeIdx ? "#38bdf8" : "#475569");
+        rect.style.cursor = "pointer";
+        rect.addEventListener("click", () => goToPeriod(idx));
+        sparkSvg.appendChild(rect);
+      });
+    }
+
+    function goToPeriod(idx) {
+      currentIdx = (idx + N) % N;
+      targetStartVals = [...animVals];
+      targetEndVals = DATA.series.map(s => s.values[currentIdx]);
+      targetStartEA = animEATotal;
+      targetEndEA = DATA.eastAsiaTotal[currentIdx];
+      targetStartAll = animAllTotal;
+      targetEndAll = DATA.allTotal[currentIdx];
+      transDuration = Math.min(450, intervalMs * 0.55);
+      transStartTime = performance.now();
+
+      timeSlider.value = currentIdx;
+      ticksGrid.querySelectorAll(".tick-btn").forEach((b, i) => b.classList.toggle("active", i === currentIdx));
+      renderSparkline(currentIdx);
+      updateSidePanel(currentIdx);
+    }
+
+    function startTimer() {
+      stopTimer();
+      timerId = setInterval(() => {
+        if (!isPlaying) return;
+        if (currentIdx >= N - 1) {
+          if (loopToggle.checked) goToPeriod(0);
+          else setPlaying(false);
+        } else {
+          goToPeriod(currentIdx + 1);
+        }
+      }, intervalMs);
+    }
+
+    function stopTimer() {
+      if (timerId) { clearInterval(timerId); timerId = null; }
+    }
+
+    function setPlaying(play) {
+      isPlaying = play;
+      if (isPlaying) {
+        playPauseBtn.textContent = "⏸ 暫停";
+        playPauseBtn.classList.remove("paused");
+        startTimer();
+      } else {
+        playPauseBtn.textContent = "▶ 繼續播放";
+        playPauseBtn.classList.add("paused");
+        stopTimer();
+      }
+    }
+
+    // Mouse interaction on 3D Globe
+    canvas.addEventListener("mousedown", e => {
+      isDragging = true;
+      lastMouseX = e.clientX;
+      lastMouseY = e.clientY;
+    });
+
+    window.addEventListener("mouseup", () => { isDragging = false; });
+
+    window.addEventListener("mousemove", e => {
+      if (isDragging) {
+        const dx = e.clientX - lastMouseX;
+        const dy = e.clientY - lastMouseY;
+        lastMouseX = e.clientX;
+        lastMouseY = e.clientY;
+        viewLon -= dx * 0.35;
+        viewLat = Math.max(-75, Math.min(75, viewLat + dy * 0.35));
+        tooltip.style.display = "none";
+      }
+    });
+
+    canvas.addEventListener("mousemove", e => {
+      if (isDragging) return;
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+
+      let hit = null;
+      for (const n of nodeHitPoints) {
+        if (Math.hypot(mx - n.x, my - n.y) <= n.r) { hit = n; break; }
+      }
+      if (!hit) {
+        for (const arc of arcHitPaths) {
+          for (let i = 0; i < arc.pts.length; i++) {
+            const p = arc.pts[i];
+            if (p.visible && Math.hypot(mx - p.x, my - p.y) <= arc.width) {
+              hit = arc;
+              break;
+            }
+          }
+          if (hit) break;
+        }
+      }
+
+      if (hit) {
+        hoveredCountry = hit.name;
+        const meta = COUNTRY_META[hit.name];
+        tooltip.innerHTML = `
+          <div style="font-weight:700; margin-bottom:5px; color:${meta.color};">
+            ${meta.zh} → 美國（${DATA.periods[currentIdx]}）
+          </div>
+          <div>移入人數：<strong>${fmtNum(hit.val)} 人</strong></div>
+          <div>佔東亞移民比例：<strong>${fmtPct(hit.shareEA)}</strong></div>
+          <div>佔全體美國移民比例：<strong>${fmtPct(hit.shareAll)}</strong></div>
+        `;
+        tooltip.style.display = "block";
+        tooltip.style.left = Math.min(window.innerWidth - 240, e.clientX + 14) + "px";
+        tooltip.style.top = Math.min(window.innerHeight - 120, e.clientY + 14) + "px";
+      } else {
+        hoveredCountry = null;
+        tooltip.style.display = "none";
+      }
+    });
+
+    canvas.addEventListener("mouseleave", () => {
+      hoveredCountry = null;
+      tooltip.style.display = "none";
+    });
+
+    canvas.addEventListener("wheel", e => {
+      e.preventDefault();
+      zoom = Math.max(0.7, Math.min(2.2, zoom - e.deltaY * 0.0008));
+    }, { passive: false });
+
+    resetViewBtn.addEventListener("click", () => {
+      viewLon = 176;
+      viewLat = 26;
+      zoom = 1.05;
+    });
+
+    document.querySelectorAll(".pill-btn[data-scale]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".pill-btn[data-scale]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        scaleMode = btn.dataset.scale;
+      });
+    });
+
+    playPauseBtn.addEventListener("click", () => {
+      if (!isPlaying && currentIdx === N - 1 && !loopToggle.checked) goToPeriod(0);
+      setPlaying(!isPlaying);
+    });
+    prevBtn.addEventListener("click", () => { setPlaying(false); goToPeriod(currentIdx - 1); });
+    nextBtn.addEventListener("click", () => { setPlaying(false); goToPeriod(currentIdx + 1); });
+    resetBtn.addEventListener("click", () => { goToPeriod(0); setPlaying(true); });
+    timeSlider.addEventListener("input", e => { setPlaying(false); goToPeriod(Number(e.target.value)); });
+    speedSelect.addEventListener("change", e => { intervalMs = Number(e.target.value); if (isPlaying) startTimer(); });
+
+    document.addEventListener("keydown", e => {
+      if (e.code === "Space" && e.target.tagName !== "BUTTON" && e.target.tagName !== "SELECT") {
+        e.preventDefault();
+        setPlaying(!isPlaying);
+      } else if (e.code === "ArrowLeft") {
+        setPlaying(false);
+        goToPeriod(currentIdx - 1);
+      } else if (e.code === "ArrowRight") {
+        setPlaying(false);
+        goToPeriod(currentIdx + 1);
+      }
+    });
+
+    window.addEventListener("resize", resizeCanvas);
+    resizeCanvas();
+    buildTicks();
+    renderSparkline(0);
+    updateSidePanel(0);
+    startTimer();
+    requestAnimationFrame(drawGlobe);
+  </script>
+</body>
+</html>
